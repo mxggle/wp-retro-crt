@@ -32,7 +32,7 @@ function harry_core_render_line_shortcode( $atts ) {
     
     // Prompt line
     if ( ! empty( $a['user'] ) || ! empty( $a['cmd'] ) ) {
-        $user = ! empty( $a['user'] ) ? $a['user'] : 'visitor@harry-site';
+        $user = ! empty( $a['user'] ) ? $a['user'] : '~';
         $path = '~'; // Default path
         $output .= '<span class="prompt-user">[' . esc_html( $user ) . ' ' . esc_html( $path ) . ']$</span> ';
         $output .= '<span class="prompt-cmd">' . esc_html( $a['cmd'] ) . '</span>';
@@ -101,54 +101,200 @@ function harry_core_render_crt_block( $attributes ) {
 add_action( 'wp_enqueue_scripts', 'harry_core_crt_assets' );
 
 function harry_core_crt_assets() {
-    $css = "
+    $css = '
         /* Ultra CRT CSS */
         .ultra-crt-container {
-            background-color: #050505; /* Deep black */
-            padding: 20px;
-            border-radius: 10px;
-            position: relative; /* For scanline absolute positioning */
-            overflow: hidden; /* Contain scanline */
-            font-family: 'Courier New', Courier, monospace;
-            color: #33ff00; /* Classic Terminal Green */
-            border: 2px solid #333;
-            box-shadow: 0 0 20px rgba(51, 255, 0, 0.2);
-        }
+            /* Theme Constants */
+            --crt-bg-color: #0c0c0c;
+            --crt-text-color: #e0f0e0; /* Brighter Atmosphere */
+            --crt-glow-color: #33ff00;
+            --crt-purple-text: #f0e0ff;
+            --crt-purple-glow: #bd00ff;
+            --crt-border-color: #222;
+            --crt-scanline-color: rgba(0, 0, 0, 0.3);
+            
+            /* Background: Atmosphere */
+            background: 
+                radial-gradient(circle at center, rgba(40, 80, 40, 0.5) 0%, rgba(12, 12, 12, 0.9) 60%, #050505 100%);
+            background-color: var(--crt-bg-color);
 
-        .crt-content {
+            color: var(--crt-text-color);
+            padding: 30px;
+            
+            border-radius: 20px; 
             position: relative;
-            z-index: 2;
-            text-shadow: 0 0 5px #33ff00, 0 0 10px #33ff00; /* Bloom effect */
-            animation: textJitter 0.5s infinite;
+            overflow: hidden;
+            font-family: "Courier New", Courier, monospace;
+            
+            border: 6px solid #1a1a1a;
+            border-bottom-color: #2a2a2a;
+            border-right-color: #2a2a2a; 
+            
+            box-shadow: 
+                0 0 60px rgba(51, 255, 0, 0.2), /* Stronger outer glow */
+                inset 0 0 80px rgba(0, 0, 0, 0.9);
+                
+            min-height: 300px;
+            
+            /* Instability: Global Opacity Flicker */
+            animation: globalFlicker 3s infinite;
         }
 
-        .scanline {
-            width: 100%;
-            height: 5px;
-            background: rgba(51, 255, 0, 0.3);
+        /* Glass Reflection */
+        .ultra-crt-container::after {
+            content: " ";
             position: absolute;
-            z-index: 3;
             top: 0;
             left: 0;
-            opacity: 0.6;
-            animation: scanlineRoll 3s linear infinite;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                135deg, 
+                rgba(255,255,255,0.05) 0%, 
+                rgba(255,255,255,0.01) 20%, 
+                rgba(255,255,255,0) 50%
+            );
+            pointer-events: none;
+            z-index: 30;
+            border-radius: 14px;
+        }
+
+        .crt-screen {
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+            height: 100%;
+            overflow: hidden;
+            /* Screen Jitter (Vertical Sync issue) + Rapid Flicker */
+            animation: 
+                screenJitter 50ms infinite,
+                rapidFlicker 0.1s infinite;
             pointer-events: none;
         }
 
-        @keyframes scanlineRoll {
-            0% { top: -5%; }
-            100% { top: 105%; }
+        /* Scanlines Animation: High speed interlacing effect */
+        .crt-screen::before {
+            display: block;
+            position: absolute;
+            z-index: 1;
+            /* Requested fast scanline cycle */
+            animation: scanlines .1s linear infinite;
+            inset: 0;
+            /* Pattern for scanlines */
+            background-image: repeating-linear-gradient(
+                to bottom, 
+                rgba(0, 0, 0, 0.15), 
+                rgba(0, 0, 0, 0.15) 2px, 
+                rgba(0, 0, 0, 0) 2px, 
+                rgba(0, 0, 0, 0) 4px
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            content: ""
         }
 
-        @keyframes textJitter {
-            0% { transform: translate(0,0); opacity: 1; }
-            5% { transform: translate(0.5px, 0); opacity: 0.98; }
-            10% { transform: translate(-0.5px, 0); opacity: 1; }
-            15% { transform: translate(0, 0.5px); opacity: 0.99; }
-            20% { transform: translate(0, -0.5px); opacity: 1; }
-            100% { transform: translate(0,0); opacity: 1; }
+        .crt-content {
+            pointer-events: auto;
+            position: relative;
+            z-index: 2;
+            text-shadow:
+                0 0 2px #e0ffe0,
+                0 0 6px var(--crt-glow-color),
+                0 0 14px var(--crt-glow-color);
+            line-height: 1.6;
+            font-size: 1.1em;
+            font-weight: bold;
+            /* Text intensity pulse */
+            animation: textPulse 2s ease-in-out infinite;
         }
-    ";
+
+        /* Static Lines Overlay (Stripes) */
+        .ultra-crt-container::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(to bottom,
+                    rgba(0, 0, 0, 0) 50%,
+                    var(--crt-scanline-color) 50%);
+            background-size: 100% 4px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Moving Searchlight */
+        .scanline {
+            width: 100%;
+            height: 15vh;
+            background: linear-gradient(0deg,
+                    rgba(0, 0, 0, 0) 0%,
+                    rgba(51, 255, 0, 0.08) 50%,
+                    rgba(0, 0, 0, 0) 100%);
+            position: absolute;
+            z-index: 22;
+            top: 0;
+            left: 0;
+            animation: scanlineRoll 6s linear infinite;
+            pointer-events: none;
+            opacity: 0.5;
+            mix-blend-mode: overlay;
+        }
+
+        /* Animations */
+        
+        @keyframes scanlines {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 4px; } /* Must match background-size of pattern */
+        }
+
+        @keyframes scanlineRoll {
+            0% { top: -20%; }
+            100% { top: 120%; }
+        }
+
+        @keyframes screenJitter {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(0.5px); }
+            100% { transform: translateY(-0.5px); }
+        }
+
+        /* Unstable power flicker (Rapid) */
+        @keyframes rapidFlicker {
+            0% { opacity: 0.98; }
+            50% { opacity: 0.95; }
+            100% { opacity: 0.98; }
+        }
+
+        /* Slow, deep instability */
+        @keyframes globalFlicker {
+            0% { opacity: 1; }
+            5% { opacity: 0.9; }
+            10% { opacity: 1; }
+            15% { opacity: 1; }
+            20% { opacity: 0.95; }
+            50% { opacity: 1; }
+            80% { opacity: 0.98; }
+            95% { opacity: 0.9; }
+            100% { opacity: 1; }
+        }
+        
+        /* Text breathing */
+        @keyframes textPulse {
+             0%, 100% { opacity: 1; text-shadow: 0 0 2px #e0ffe0, 0 0 6px var(--crt-glow-color), 0 0 14px var(--crt-glow-color); }
+             50% { opacity: 0.9; text-shadow: 0 0 2px #e0ffe0, 0 0 8px var(--crt-glow-color), 0 0 18px var(--crt-glow-color); }
+        }
+
+        .prompt-user {
+            color: var(--crt-purple-text);
+            text-shadow:
+                0 0 2px #f0e0ff,
+                0 0 6px var(--crt-purple-glow),
+                0 0 12px var(--crt-purple-glow);
+        }
+    ';
     
     wp_add_inline_style( 'wp-block-library', $css );
 }

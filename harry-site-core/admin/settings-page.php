@@ -38,13 +38,7 @@ function harry_core_settings_init() {
 		'harry_core_section_developers'
 	);
 
-	add_settings_field(
-		'harry_core_field_dark_mode',
-		__( 'Enable Dark Mode', 'harry-core' ),
-		'harry_core_field_dark_mode_render',
-		'harry-core',
-		'harry_core_section_developers'
-	);
+
 }
 
 function harry_core_section_developers_callback() {
@@ -55,13 +49,6 @@ function harry_core_field_crt_render() {
 	$options = get_option( 'harry_core_options' );
 	?>
 	<input type='checkbox' name='harry_core_options[enable_crt]' <?php checked( isset($options['enable_crt']) ? $options['enable_crt'] : 0, 1 ); ?> value='1'>
-	<?php
-}
-
-function harry_core_field_dark_mode_render() {
-	$options = get_option( 'harry_core_options' );
-	?>
-	<input type='checkbox' name='harry_core_options[enable_dark_mode]' <?php checked( isset($options['enable_dark_mode']) ? $options['enable_dark_mode'] : 0, 1 ); ?> value='1'>
 	<?php
 }
 
