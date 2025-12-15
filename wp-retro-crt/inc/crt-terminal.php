@@ -7,21 +7,21 @@
 
 
 
-add_action( 'init', 'harry_core_register_crt_block' );
-add_shortcode( 'ultra_crt', 'harry_core_render_crt_shortcode' );
-add_shortcode( 'line', 'harry_core_render_line_shortcode' );
+add_action( 'init', 'wp_retro_crt_register_crt_block' );
+add_shortcode( 'retro_crt', 'wp_retro_crt_render_crt_shortcode' );
+add_shortcode( 'crt_line', 'wp_retro_crt_render_line_shortcode' );
 
-function harry_core_render_crt_shortcode( $atts, $content = null ) {
+function wp_retro_crt_render_crt_shortcode( $atts, $content = null ) {
     // Normalize attributes if needed, but for now we just use content
     // Important: Process nested shortcodes using do_shortcode
     $processed_content = do_shortcode( $content );
     $attributes = array( 'terminal_content' => $processed_content ? $processed_content : 'System initializing...' );
     // Enqueue styles if shortcode is used (though usually done via wp_enqueue_scripts action globally if enabled)
-    // reliance on global enqueue in harry_core_crt_assets is fine as it's loaded when feature is enabled.
-    return harry_core_render_crt_block( $attributes );
+    // reliance on global enqueue in wp_retro_crt_assets is fine as it's loaded when feature is enabled.
+    return wp_retro_crt_render_crt_block( $attributes );
 }
 
-function harry_core_render_line_shortcode( $atts ) {
+function wp_retro_crt_render_line_shortcode( $atts ) {
     $a = shortcode_atts( array(
         'cmd' => '',
         'out' => '',
@@ -32,7 +32,10 @@ function harry_core_render_line_shortcode( $atts ) {
     
     // Prompt line
     if ( ! empty( $a['user'] ) || ! empty( $a['cmd'] ) ) {
-        $user = ! empty( $a['user'] ) ? $a['user'] : '~';
+        // Get default user from settings
+        $options = get_option( 'wp_retro_crt_options', array() );
+        $default_user = isset( $options['default_user'] ) ? $options['default_user'] : 'user';
+        $user = ! empty( $a['user'] ) ? $a['user'] : $default_user;
         $path = '~'; // Default path
         $output .= '<span class="prompt-user">[' . esc_html( $user ) . ' ' . esc_html( $path ) . ']$</span> ';
         $output .= '<span class="prompt-cmd">' . esc_html( $a['cmd'] ) . '</span>';
@@ -50,9 +53,9 @@ function harry_core_render_line_shortcode( $atts ) {
     return $output;
 }
 
-add_shortcode( 'crt_image', 'harry_core_render_crt_image_shortcode' );
+add_shortcode( 'retro_crt_image', 'wp_retro_crt_render_crt_image_shortcode' );
 
-function harry_core_render_crt_image_shortcode( $atts ) {
+function wp_retro_crt_render_crt_image_shortcode( $atts ) {
     $a = shortcode_atts( array(
         'id'     => '',
         'src'    => '',
@@ -119,7 +122,7 @@ function harry_core_render_crt_image_shortcode( $atts ) {
     return '<img src="' . esc_url( $src ) . '" class="crt-image ' . $class_extras . '" style="' . $style . '" data-blended="' . $filter_attr . '" />';
 }
 
-function harry_core_register_crt_block() {
+function wp_retro_crt_register_crt_block() {
     // Basic Block Registration using register_block_type_from_metadata is preferred if we had block.json,
     // but here we will register a dynamic block style or just enqueue assets if we assume the block is already placed via a builder,
     // OR we register a simple block that wraps content.
@@ -130,8 +133,8 @@ function harry_core_register_crt_block() {
     
     if ( function_exists( 'lazyblocks' ) ) {
         lazyblocks()->add_block( array(
-            'slug'      => 'ultra-crt',
-            'title'     => 'Ultra CRT Terminal',
+            'slug'      => 'retro-crt',
+            'title'     => 'WP Retro CRT Terminal',
             'icon'      => '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 10h2v2H6zm0 4h8v2H6z"/></svg>',
             'category'  => 'common',
             'controls'  => array(
@@ -142,12 +145,12 @@ function harry_core_register_crt_block() {
                     'default' => 'System initializing...',
                 ),
             ),
-            'render_callback' => 'harry_core_render_crt_block',
+            'render_callback' => 'wp_retro_crt_render_crt_block',
         ) );
     }
 }
 
-function harry_core_render_crt_block( $attributes ) {
+function wp_retro_crt_render_crt_block( $attributes ) {
     $content = isset( $attributes['terminal_content'] ) ? $attributes['terminal_content'] : '';
     
     // Output the CRT HTML structure
@@ -167,9 +170,9 @@ function harry_core_render_crt_block( $attributes ) {
 }
 
 // Enqueue styles strictly for the frontend
-add_action( 'wp_enqueue_scripts', 'harry_core_crt_assets' );
+add_action( 'wp_enqueue_scripts', 'wp_retro_crt_assets' );
 
-function harry_core_crt_assets() {
+function wp_retro_crt_assets() {
     $css = '
         /* Ultra CRT CSS */
         .ultra-crt-container {
