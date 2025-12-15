@@ -23,6 +23,8 @@ if ( ! empty( $options['enable_crt'] ) ) {
 	require_once plugin_dir_path( __FILE__ ) . 'inc/crt-terminal.php';
 }
 
+
+
 // 2. Dark Mode (Placeholder)
 if ( ! empty( $options['enable_dark_mode'] ) ) {
 	// Future implementation

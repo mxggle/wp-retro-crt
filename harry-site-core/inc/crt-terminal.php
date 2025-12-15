@@ -50,6 +50,75 @@ function harry_core_render_line_shortcode( $atts ) {
     return $output;
 }
 
+add_shortcode( 'crt_image', 'harry_core_render_crt_image_shortcode' );
+
+function harry_core_render_crt_image_shortcode( $atts ) {
+    $a = shortcode_atts( array(
+        'id'     => '',
+        'src'    => '',
+        'x'      => '',
+        'y'      => '',
+        'width'  => '300px',
+        'filter' => 'on', // 'on' (blended) or 'off' (original)
+        'opacity'=> '0.4', // Default for background-like feel
+    ), $atts );
+
+    $src = $a['src'];
+    if ( ! empty( $a['id'] ) ) {
+        $img_info = wp_get_attachment_image_src( $a['id'], 'full' );
+        if ( $img_info ) {
+            $src = $img_info[0];
+        }
+    }
+
+    if ( empty( $src ) ) {
+        return '<!-- CRT Image: No source provided -->';
+    }
+
+    $style = 'width: ' . esc_attr( $a['width'] ) . ';';
+    $style .= 'opacity: ' . esc_attr( $a['opacity'] ) . ';';
+    
+    // Positioning Logic
+    $class_extras = '';
+    if ( $a['x'] !== '' || $a['y'] !== '' ) {
+        $style .= 'position: absolute; pointer-events: none;'; // Background images shouldn't block text selection usually
+        
+        // Handle X
+        if ( $a['x'] === 'right' ) {
+            $style .= 'right: 0; left: auto;';
+        } elseif ( $a['x'] === 'center' ) {
+            $style .= 'left: 50%; transform: translateX(-50%);';
+        } elseif ( $a['x'] !== '' ) {
+            $style .= 'left: ' . esc_attr( $a['x'] ) . ';';
+        }
+
+        // Handle Y
+        if ( $a['y'] === 'bottom' ) {
+            $style .= 'bottom: 0; top: auto;';
+        } elseif ( $a['y'] === 'center' ) {
+            // If both are center, we need to merge transforms
+            if ( $a['x'] === 'center' ) {
+                $style = str_replace( 'translateX(-50%)', 'translate(-50%, -50%)', $style );
+            } else {
+                $style .= 'top: 50%; transform: translateY(-50%);';
+            }
+        } elseif ( $a['y'] !== '' ) {
+            $style .= 'top: ' . esc_attr( $a['y'] ) . ';';
+        }
+        
+        $class_extras .= ' crt-image-abs';
+    } else {
+        $style .= 'display: block; margin: 10px 0;';
+        $class_extras .= ' crt-image-rel';
+    }
+
+    $filter_attr = ( $a['filter'] === 'off' ) ? 'false' : 'true';
+
+    // We can use a container for feathering if needed, or mask-image on img
+    // To support feathering well, we might need a wrapper if we use box-shadow, but CSS masks work on img.
+    return '<img src="' . esc_url( $src ) . '" class="crt-image ' . $class_extras . '" style="' . $style . '" data-blended="' . $filter_attr . '" />';
+}
+
 function harry_core_register_crt_block() {
     // Basic Block Registration using register_block_type_from_metadata is preferred if we had block.json,
     // but here we will register a dynamic block style or just enqueue assets if we assume the block is already placed via a builder,
@@ -165,26 +234,55 @@ function harry_core_crt_assets() {
             padding: 20px;
             height: 100%;
             overflow: hidden;
-            /* Screen Jitter (Vertical Sync issue) + Rapid Flicker */
-            animation: 
-                screenJitter 50ms infinite,
-                rapidFlicker 0.1s infinite;
+            /* Authentic Vertical Instability (Interlace Jitter) */
+            animation: verticalShake 0.03s infinite linear, rapidFlicker 0.1s infinite;
             pointer-events: none;
+        }
+
+        @keyframes verticalShake {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(0.8px); }
+            100% { transform: translateY(0); }
+        }
+
+        /* RGB Split Effect (Chromatic Aberration) */
+        @keyframes rgbGlitch {
+            0% {
+                text-shadow: 2px 0 red, -2px 0 blue;
+                transform: translate(0, 0);
+            }
+            1% {
+                text-shadow: 2px 0 red, -2px 0 blue;
+                transform: translate(-2px, 1px);
+            }
+            2% {
+                text-shadow: -2px 0 red, 2px 0 blue;
+                transform: translate(2px, -1px);
+            }
+            3% {
+                text-shadow: 0 0 2px var(--crt-glow-color);
+                transform: translate(0, 0);
+            }
+            100% {
+                text-shadow: 0 0 2px var(--crt-glow-color);
+                transform: translate(0, 0);
+            }
         }
 
         /* Scanlines Animation: High speed interlacing effect */
         .crt-screen::before {
             display: block;
             position: absolute;
-            z-index: 1;
+            z-index: 5; /* Scanlines ON TOP of content */
             /* Requested fast scanline cycle */
-            animation: scanlines .1s linear infinite;
+            /* Steady Scanline Crawl ("Brushing" effect) */
+            animation: scanlines 0.4s linear infinite;
             inset: 0;
             /* Pattern for scanlines */
             background-image: repeating-linear-gradient(
                 to bottom, 
-                rgba(0, 0, 0, 0.15), 
-                rgba(0, 0, 0, 0.15) 2px, 
+                rgba(0, 0, 0, 0.3), 
+                rgba(0, 0, 0, 0.3) 2px, 
                 rgba(0, 0, 0, 0) 2px, 
                 rgba(0, 0, 0, 0) 4px
             );
@@ -197,15 +295,17 @@ function harry_core_crt_assets() {
             pointer-events: auto;
             position: relative;
             z-index: 2;
-            text-shadow:
-                0 0 2px #e0ffe0,
-                0 0 6px var(--crt-glow-color),
-                0 0 14px var(--crt-glow-color);
+            /* High contrast text shadow: reduced blur */
+            text-shadow: 0 0 2px var(--crt-glow-color);
             line-height: 1.6;
             font-size: 1.1em;
             font-weight: bold;
-            /* Text intensity pulse */
-            animation: textPulse 2s ease-in-out infinite;
+            letter-spacing: 0.5px;
+            
+            /* Combined Animations: Pulse + Random RGB Glitch */
+            animation: 
+                textPulse 4s ease-in-out infinite,
+                rgbGlitch 3s infinite linear alternate-reverse;
         }
 
         /* Static Lines Overlay (Stripes) */
@@ -261,6 +361,12 @@ function harry_core_crt_assets() {
             100% { transform: translateY(-0.5px); }
         }
 
+        @keyframes scanlineJitter {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(1px); }
+            100% { transform: translateY(-1px); }
+        }
+
         /* Unstable power flicker (Rapid) */
         @keyframes rapidFlicker {
             0% { opacity: 0.98; }
@@ -281,10 +387,14 @@ function harry_core_crt_assets() {
             100% { opacity: 1; }
         }
         
-        /* Text breathing */
+        /* Text breathing: Shadow only, stable opacity */
         @keyframes textPulse {
-             0%, 100% { opacity: 1; text-shadow: 0 0 2px #e0ffe0, 0 0 6px var(--crt-glow-color), 0 0 14px var(--crt-glow-color); }
-             50% { opacity: 0.9; text-shadow: 0 0 2px #e0ffe0, 0 0 8px var(--crt-glow-color), 0 0 18px var(--crt-glow-color); }
+             0%, 100% { 
+                 text-shadow: 0 0 2px var(--crt-glow-color);
+             }
+             50% { 
+                 text-shadow: 0 0 5px var(--crt-glow-color);
+             }
         }
 
         .prompt-user {
@@ -293,6 +403,59 @@ function harry_core_crt_assets() {
                 0 0 2px #f0e0ff,
                 0 0 6px var(--crt-purple-glow),
                 0 0 12px var(--crt-purple-glow);
+        }
+
+        /* CRT Image Styling */
+        .crt-image {
+            max-width: 100%;
+            height: auto;
+            
+            /* Pixelated Look */
+            image-rendering: pixelated; 
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+
+            /* Interactive Glitch Hint */
+            transition: all 0.5s ease;
+        }
+
+        /* Blending Filter for "Terminal Logic" */
+        .crt-image[data-blended="true"] {
+            /* 
+               Warm Tone Adjustment (Refined):
+               1. Sepia(100%) for amber base.
+               2. hue-rotate(-20deg) for golden warmth.
+               3. High saturation/contrast for emission look.
+               4. Moderate brightness to blend, not blind.
+            */
+            filter: sepia(100%) hue-rotate(-20deg) saturate(200%) contrast(1.1) brightness(1.1);
+            mix-blend-mode: screen; 
+            opacity: 0.8; /* Allow some background to leak through */
+            
+            /* 
+                Advanced Blending: 
+                Composite mask of Radial Vignette AND Scanlines.
+                This punches horizontal holes in the image to match the CRT phosphor rows.
+            */
+            mask-image: 
+                radial-gradient(circle, black 30%, transparent 85%),
+                repeating-linear-gradient(to bottom, black 0px, black 2px, transparent 2px, transparent 4px);
+            
+            /* Ensure the two masks intersect (require BOTH to be visible) */
+            mask-composite: intersect; 
+            -webkit-mask-composite: source-in; 
+        }
+
+        /* When interacting, reveal the "Real" image (optional cool effect) */
+        .crt-image:hover {
+            filter: none;
+            mix-blend-mode: normal;
+            opacity: 1 !important; /* Override inline opacity */
+            z-index: 100;
+            cursor: pointer;
+            mask-image: none;
+            -webkit-mask-image: none;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
         }
     ';
     

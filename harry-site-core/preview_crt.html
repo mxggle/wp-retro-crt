@@ -20,13 +20,13 @@
         .ultra-crt-container {
             /* Theme Constants */
             --crt-bg-color: #0c0c0c;
-            /* Brighter Atmosphere */
             --crt-text-color: #e0f0e0;
+            /* Brighter Atmosphere */
             --crt-glow-color: #33ff00;
             --crt-purple-text: #f0e0ff;
             --crt-purple-glow: #bd00ff;
             --crt-border-color: #222;
-            --crt-scanline-color: rgba(0, 0, 0, 0.3);
+            --crt-scanline-color: rgba(0, 0, 0, 0.2);
 
             /* Background: Atmosphere */
             background:
@@ -36,21 +36,15 @@
             color: var(--crt-text-color);
             padding: 30px;
 
-            /* Curvature: Larger radius + Deep vignette */
             border-radius: 20px;
-
             position: relative;
             overflow: hidden;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: "Courier New", Courier, monospace;
 
-            /* Convex Bevel Border */
             border: 6px solid #1a1a1a;
             border-bottom-color: #2a2a2a;
-            /* Light source from top usually */
             border-right-color: #2a2a2a;
 
-            /* 1. Outer Glow (Bloom)
-               2. Deep Inset Vignette to simulate curved glass edges falling into shadow */
             box-shadow:
                 0 0 60px rgba(51, 255, 0, 0.2),
                 /* Stronger outer glow */
@@ -59,14 +53,13 @@
             min-height: 300px;
             max-width: 800px;
             width: 90%;
-            /* Fix for border-radius clipping with transforms if we used them, but here just robust overflow */
             z-index: 1;
 
             /* Instability: Global Opacity Flicker */
             animation: globalFlicker 3s infinite;
         }
 
-        /* Optional: Glass Reflection Glare */
+        /* Glass Reflection */
         .ultra-crt-container::after {
             content: " ";
             position: absolute;
@@ -81,37 +74,75 @@
             pointer-events: none;
             z-index: 30;
             border-radius: 14px;
-            /* Slightly less than container to fit inside border */
         }
 
         .crt-screen {
             position: relative;
             z-index: 10;
             padding: 20px;
-            /* Give text some breathing room from the curved edges */
             height: 100%;
             overflow: hidden;
-            /* Screen Jitter (Vertical Sync issue) + Rapid Flicker */
-            animation:
-                screenJitter 50ms infinite,
-                rapidFlicker 0.1s infinite;
+            /* Authentic Vertical Instability (Interlace Jitter) */
+            animation: verticalShake 0.03s infinite linear, rapidFlicker 0.1s infinite;
             pointer-events: none;
-            /* Enhance the curved look by slightly warping content?
-               Usually hazardous for text readability. Stick to vignette for "shape". */
+        }
+
+        @keyframes verticalShake {
+            0% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(0.8px);
+            }
+
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        /* RGB Split Effect (Chromatic Aberration) */
+        @keyframes rgbGlitch {
+            0% {
+                text-shadow: 2px 0 red, -2px 0 blue;
+                transform: translate(0, 0);
+            }
+
+            1% {
+                text-shadow: 2px 0 red, -2px 0 blue;
+                transform: translate(-2px, 1px);
+            }
+
+            2% {
+                text-shadow: -2px 0 red, 2px 0 blue;
+                transform: translate(2px, -1px);
+            }
+
+            3% {
+                text-shadow: 0 0 2px var(--crt-glow-color);
+                transform: translate(0, 0);
+            }
+
+            100% {
+                text-shadow: 0 0 2px var(--crt-glow-color);
+                transform: translate(0, 0);
+            }
         }
 
         /* Scanlines Animation: High speed interlacing effect */
         .crt-screen::before {
             display: block;
             position: absolute;
-            z-index: 1;
+            z-index: 5;
+            /* Scanlines ON TOP of content */
             /* Requested fast scanline cycle */
-            animation: scanlines .1s linear infinite;
+            /* Steady Scanline Crawl ("Brushing" effect) */
+            animation: scanlines 0.4s linear infinite;
             inset: 0;
             /* Pattern for scanlines */
             background-image: repeating-linear-gradient(to bottom,
-                    rgba(0, 0, 0, 0.15),
-                    rgba(0, 0, 0, 0.15) 2px,
+                    rgba(0, 0, 0, 0.3),
+                    rgba(0, 0, 0, 0.3) 2px,
                     rgba(0, 0, 0, 0) 2px,
                     rgba(0, 0, 0, 0) 4px);
             background-size: 100% 4px;
@@ -123,15 +154,16 @@
             pointer-events: auto;
             position: relative;
             z-index: 2;
-            text-shadow:
-                0 0 2px #e0ffe0,
-                0 0 6px var(--crt-glow-color),
-                0 0 14px var(--crt-glow-color);
+            /* High contrast text shadow: reduced blur */
+            text-shadow: 0 0 2px var(--crt-glow-color);
             line-height: 1.6;
             font-size: 1.1em;
             font-weight: bold;
-            /* Text intensity pulse */
-            animation: textPulse 2s ease-in-out infinite;
+            letter-spacing: 0.5px;
+            /* Combined Animations: Pulse + Random RGB Glitch */
+            animation:
+                textPulse 4s ease-in-out infinite,
+                rgbGlitch 3s infinite linear alternate-reverse;
         }
 
         /* Static Lines Overlay (Stripes) */
@@ -207,6 +239,20 @@
             }
         }
 
+        @keyframes scanlineJitter {
+            0% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(1px);
+            }
+
+            100% {
+                transform: translateY(-1px);
+            }
+        }
+
         /* Unstable power flicker (Rapid) */
         @keyframes rapidFlicker {
             0% {
@@ -261,28 +307,80 @@
             }
         }
 
-        /* Text breathing */
+        /* Text breathing: Shadow only, stable opacity */
         @keyframes textPulse {
 
             0%,
             100% {
-                opacity: 1;
-                text-shadow: 0 0 2px #e0ffe0, 0 0 6px var(--crt-glow-color), 0 0 14px var(--crt-glow-color);
+                text-shadow: 0 0 2px var(--crt-glow-color);
             }
 
             50% {
-                opacity: 0.9;
-                text-shadow: 0 0 2px #e0ffe0, 0 0 8px var(--crt-glow-color), 0 0 18px var(--crt-glow-color);
+                text-shadow: 0 0 5px var(--crt-glow-color);
             }
         }
 
-        /* Helper styles for the purple prompts seen in image */
         .prompt-user {
             color: var(--crt-purple-text);
             text-shadow:
                 0 0 2px #f0e0ff,
                 0 0 6px var(--crt-purple-glow),
                 0 0 12px var(--crt-purple-glow);
+        }
+
+        /* CRT Image Styling */
+        .crt-image {
+            max-width: 100%;
+            height: auto;
+
+            /* Pixelated Look */
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+
+            /* Interactive Glitch Hint */
+            transition: all 0.5s ease;
+        }
+
+        /* Blending Filter for "Terminal Logic" */
+        .crt-image[data-blended="true"] {
+            /* 
+               Warm Tone Adjustment (Refined):
+               1. Sepia(100%) for amber base.
+               2. hue-rotate(-20deg) for golden warmth.
+               3. High saturation/contrast for emission look.
+               4. Moderate brightness to blend, not blind.
+            */
+            filter: sepia(100%) hue-rotate(-20deg) saturate(200%) contrast(1.1) brightness(1.1);
+            mix-blend-mode: screen;
+            opacity: 0.8;
+            /* Allow some background to leak through */
+
+            /* 
+                Advanced Blending: 
+                Composite mask of Radial Vignette AND Scanlines.
+                This punches horizontal holes in the image to match the CRT phosphor rows.
+            */
+            mask-image:
+                radial-gradient(circle, black 30%, transparent 85%),
+                repeating-linear-gradient(to bottom, black 0px, black 2px, transparent 2px, transparent 4px);
+
+            /* Ensure the two masks intersect (require BOTH to be visible) */
+            mask-composite: intersect;
+            -webkit-mask-composite: source-in;
+        }
+
+        /* When interacting, reveal the "Real" image (optional cool effect) */
+        .crt-image:hover {
+            filter: none;
+            mix-blend-mode: normal;
+            opacity: 1 !important;
+            /* Override inline opacity */
+            z-index: 100;
+            cursor: pointer;
+            mask-image: none;
+            -webkit-mask-image: none;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
         }
     </style>
 </head>
@@ -309,6 +407,14 @@
                     <br />
                     I have always been a dreamer.<br />
                     I try to do what I enjoy and usually I enjoy helping others...
+                </div>
+
+                <!-- Demo Image for Effect Testing -->
+                <div style="margin-bottom: 20px;">
+                    <span class="prompt-user">[alireza@potatop ~]$</span> cat self_portrait.png<br />
+                    <!-- Placeholder image for preview -->
+                    <img src="https://picsum.photos/400/300" class="crt-image" data-blended="true"
+                        style="width: 200px; opacity: 0.6; display: block; margin: 10px 0;" />
                 </div>
 
                 <div>
